@@ -55,28 +55,37 @@ def _by_name(devices: list[WattsDevice], name: str) -> WattsDevice:
 
 
 # ---------------------------------------------------------------------------
-# 563 — has Hum and Dehum data
+# 563 — Hum and Dehum blocks, enabled or not
 # ---------------------------------------------------------------------------
 
 
 class TestModel563Humidity:
     def test_target_humidity_from_hum_val(self, devices: list[WattsDevice]) -> None:
-        d = _by_name(devices, "Living")
-        assert device_target_humidity(d) == 24.0
+        d = _by_name(devices, "Radiant Room")
+        assert device_target_humidity(d) == 34.0
 
     def test_min_humidity_from_hum_min(self, devices: list[WattsDevice]) -> None:
-        d = _by_name(devices, "Living")
+        d = _by_name(devices, "Radiant Room")
         assert device_min_humidity(d) == 10.0
 
     def test_max_humidity_from_hum_max(self, devices: list[WattsDevice]) -> None:
-        d = _by_name(devices, "Living")
+        d = _by_name(devices, "Radiant Room")
         assert device_max_humidity(d) == 80.0
 
     def test_supported_features_includes_target_humidity(
         self, devices: list[WattsDevice]
     ) -> None:
-        d = _by_name(devices, "Living")
+        d = _by_name(devices, "Radiant Room")
         assert device_supported_features(d) & ClimateEntityFeature.TARGET_HUMIDITY
+
+    def test_inactive_hum_has_no_target_humidity(
+        self, devices: list[WattsDevice]
+    ) -> None:
+        d = _by_name(devices, "Living")
+        assert d.data is not None and d.data.hum is not None
+        assert d.data.hum.active == 0
+        assert device_target_humidity(d) is None
+        assert not (device_supported_features(d) & ClimateEntityFeature.TARGET_HUMIDITY)
 
     def test_dehum_val(self, devices: list[WattsDevice]) -> None:
         d = _by_name(devices, "Living")

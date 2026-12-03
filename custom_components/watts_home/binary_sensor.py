@@ -14,7 +14,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .helpers import device_model_name
+from .helpers import device_humidifier, device_model_name
 from .coordinator import WattsDataUpdateCoordinator
 from .models import WattsDevice
 
@@ -53,9 +53,7 @@ def device_radiant_heating(device: WattsDevice) -> bool | None:
 
 def device_humidifier_running(device: WattsDevice) -> bool | None:
     """Humidifier likely running: fan on + no heat/cool call. None if no humidifier."""
-    if device.data is None or device.data.hum is None:
-        return None
-    if device.data.hum.active != 1:
+    if device.data is None or device_humidifier(device) is None:
         return None
     if device.data.fan is None or device.data.state is None:
         return None
@@ -182,11 +180,7 @@ class WattsHumidifierRunningSensor(_WattsBinarySensor):
 
     @staticmethod
     def is_eligible(device: WattsDevice) -> bool:
-        return (
-            device.data is not None
-            and device.data.hum is not None
-            and device.data.hum.active == 1
-        )
+        return device_humidifier(device) is not None
 
     @property
     def is_on(self) -> bool | None:

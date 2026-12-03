@@ -32,7 +32,7 @@ from .const import (
     WATTS_TO_HA_MODE,
 )
 from .coordinator import WattsDataUpdateCoordinator
-from .helpers import device_model_name, device_temperature_unit
+from .helpers import device_humidifier, device_model_name, device_temperature_unit
 from .models import WattsDevice
 
 # ---------------------------------------------------------------------------
@@ -239,21 +239,18 @@ def device_floor_max_temp(device: WattsDevice) -> float:
 
 
 def device_target_humidity(device: WattsDevice) -> float | None:
-    if device.data is None or device.data.hum is None:
-        return None
-    return device.data.hum.val
+    hum = device_humidifier(device)
+    return hum.val if hum else None
 
 
 def device_min_humidity(device: WattsDevice) -> float:
-    if device.data is None or device.data.hum is None:
-        return 0.0
-    return device.data.hum.min
+    hum = device_humidifier(device)
+    return hum.min if hum else 0.0
 
 
 def device_max_humidity(device: WattsDevice) -> float:
-    if device.data is None or device.data.hum is None:
-        return 100.0
-    return device.data.hum.max
+    hum = device_humidifier(device)
+    return hum.max if hum else 100.0
 
 
 def device_supported_features(device: WattsDevice) -> ClimateEntityFeature:
@@ -266,7 +263,7 @@ def device_supported_features(device: WattsDevice) -> ClimateEntityFeature:
         features |= ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
     if device.data and device.data.fan and device.data.fan.enum:
         features |= ClimateEntityFeature.FAN_MODE
-    if device.data and device.data.hum is not None:
+    if device_humidifier(device) is not None:
         features |= ClimateEntityFeature.TARGET_HUMIDITY
     return features
 
