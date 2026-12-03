@@ -37,6 +37,7 @@ device_hvac_mode = _climate.device_hvac_mode  # type: ignore[attr-defined]
 device_hvac_action = _climate.device_hvac_action  # type: ignore[attr-defined]
 device_current_temperature = _climate.device_current_temperature  # type: ignore[attr-defined]
 device_current_humidity = _climate.device_current_humidity  # type: ignore[attr-defined]
+device_target_humidity = _climate.device_target_humidity  # type: ignore[attr-defined]
 device_target_temperature = _climate.device_target_temperature  # type: ignore[attr-defined]
 device_target_temp_high = _climate.device_target_temp_high  # type: ignore[attr-defined]
 device_target_temp_low = _climate.device_target_temp_low  # type: ignore[attr-defined]
@@ -62,6 +63,13 @@ def _by_model(devices: list[WattsDevice], model: str) -> WattsDevice:
         if d.model_number == model:
             return d
     raise KeyError(model)
+
+
+def _by_name(devices: list[WattsDevice], name: str) -> WattsDevice:
+    for d in devices:
+        if d.name == name:
+            return d
+    raise KeyError(name)
 
 
 # ---------------------------------------------------------------------------
@@ -943,3 +951,66 @@ class TestLegacyTemperatureNames:
     ) -> None:
         for name in names:
             assert vars(cls)[name] is vars(cls)[f"native_{name}"]
+
+
+class _RecordingClient:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str | float, ...]] = []
+
+    async def set_humidity_setpoint(self, device_id: str, humidity: float) -> None:
+        self.calls.append(("set_humidity_setpoint", device_id, humidity))
+
+    async def refresh_device(self, device_id: str) -> None:
+        self.calls.append(("refresh_device", device_id))
+
+
+class _RecordingCoordinator:
+    def __init__(self, device: WattsDevice) -> None:
+        self.data = {device.device_id: device}
+        self.client = _RecordingClient()
+        self.refreshes = 0
+
+    async def async_get_client(self) -> _RecordingClient:
+        return self.client
+
+    def optimistic_update(self, device_id: str, updater: object) -> None:
+        updater(self.data[device_id])  # type: ignore[operator]
+
+    async def async_request_refresh(self) -> None:
+        self.refreshes += 1
+
+
+class TestSetHumidity:
+    """The thermostat entity advertises TARGET_HUMIDITY, so it must handle it."""
+
+    @staticmethod
+    def _entity(device: WattsDevice) -> tuple[object, _RecordingCoordinator]:
+        coordinator = _RecordingCoordinator(device)
+        entity = WattsClimateEntity.__new__(WattsClimateEntity)
+        entity.coordinator = coordinator  # type: ignore[attr-defined]
+        entity._device_id = device.device_id  # type: ignore[attr-defined]
+        return entity, coordinator
+
+    async def test_writes_the_humidifier_setpoint(
+        self, devices: list[WattsDevice]
+    ) -> None:
+        device = _by_name(devices, "Radiant Room").model_copy(deep=True)
+        entity, coordinator = self._entity(device)
+
+        await entity.async_set_humidity(35)  # type: ignore[attr-defined]
+
+        assert coordinator.client.calls == [
+            ("set_humidity_setpoint", device.device_id, 35.0),
+            ("refresh_device", device.device_id),
+        ]
+        assert coordinator.refreshes == 1
+
+    async def test_shows_the_new_setpoint_before_the_refresh(
+        self, devices: list[WattsDevice]
+    ) -> None:
+        device = _by_name(devices, "Radiant Room").model_copy(deep=True)
+        entity, _ = self._entity(device)
+
+        await entity.async_set_humidity(35)  # type: ignore[attr-defined]
+
+        assert device_target_humidity(device) == 35.0
