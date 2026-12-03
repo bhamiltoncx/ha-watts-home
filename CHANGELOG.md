@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.0](https://github.com/bhamiltoncx/ha-watts-home/compare/v1.2.2...v1.3.0) (2026-12-03)
+
+
+### Features
+
+* add a Humidifier Setpoint number entity ([#53](https://github.com/bhamiltoncx/ha-watts-home/issues/53)) ([55f1544](https://github.com/bhamiltoncx/ha-watts-home/commit/55f154454afa513ae11032a9dd981284c99e984c))
+* add a Schedule switch for the thermostat's onboard schedule ([#56](https://github.com/bhamiltoncx/ha-watts-home/issues/56)) ([c374de0](https://github.com/bhamiltoncx/ha-watts-home/commit/c374de0cfae549b8480ea514df58a7310a90ec7b))
+
+
+### Bug Fixes
+
+* handle set_humidity on the thermostat entity ([#52](https://github.com/bhamiltoncx/ha-watts-home/issues/52)) ([5e2d99f](https://github.com/bhamiltoncx/ha-watts-home/commit/5e2d99fdc047ed9653b3840bf6d9453724a4bcb9))
+* only expose humidity controls the thermostat has enabled ([#51](https://github.com/bhamiltoncx/ha-watts-home/issues/51)) ([b260612](https://github.com/bhamiltoncx/ha-watts-home/commit/b2606126fd92a1894d11d286972020624ad2364b))
+
 ## [1.2.2](https://github.com/bhamiltoncx/ha-watts-home/compare/v1.2.1...v1.2.2) (2026-11-06)
 
 
