@@ -58,6 +58,7 @@ One `climate` entity per thermostat with heat, cool, auto, fan-only, and off mod
 |---|---|---|
 | Away | Per location | Toggles vacation/away mode for all thermostats at the location |
 | Emergency Heat | Per device (heat pump) | Activates auxiliary/emergency heat. Restores previous mode on turn-off. Only appears on devices with `Emer` in their mode enum. |
+| Schedule | Per device | Turns the thermostat's onboard schedule on or off (`SchedEnable`). While it is on, setpoint changes from HA are temporary holds until the next schedule event. |
 
 ## Fan.Relay Note
 

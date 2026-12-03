@@ -32,7 +32,12 @@ from .const import (
     WATTS_TO_HA_MODE,
 )
 from .coordinator import WattsDataUpdateCoordinator
-from .helpers import device_humidifier, device_model_name, device_temperature_unit
+from .helpers import (
+    device_humidifier,
+    device_model_name,
+    device_schedule_active,
+    device_temperature_unit,
+)
 from .models import WattsDevice
 
 # ---------------------------------------------------------------------------
@@ -266,12 +271,6 @@ def device_supported_features(device: WattsDevice) -> ClimateEntityFeature:
     if device_humidifier(device) is not None:
         features |= ClimateEntityFeature.TARGET_HUMIDITY
     return features
-
-
-def device_schedule_active(device: WattsDevice) -> bool:
-    if device.data is None or device.data.sched_enable is None:
-        return False
-    return device.data.sched_enable.val.lower() in ("on", "enabled")
 
 
 # ---------------------------------------------------------------------------

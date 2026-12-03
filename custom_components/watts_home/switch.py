@@ -12,7 +12,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .helpers import device_model_name
+from .helpers import (
+    device_model_name,
+    device_schedule_active,
+    device_schedule_control,
+)
 from .coordinator import WattsDataUpdateCoordinator
 from .models import WattsDevice
 
@@ -54,6 +58,14 @@ async def async_setup_entry(
                 if uid not in known_entity_ids:
                     known_entity_ids.add(uid)
                     new.append(WattsEmergencyHeatSwitch(coordinator, device_id))
+
+        # Schedule switches — one per device whose onboard schedule can be toggled
+        for device_id, device in coordinator.data.items():
+            if device_schedule_control(device) is not None:
+                uid = f"{device_id}_schedule"
+                if uid not in known_entity_ids:
+                    known_entity_ids.add(uid)
+                    new.append(WattsScheduleSwitch(coordinator, device_id))
 
         if new:
             async_add_entities(new)
@@ -189,5 +201,60 @@ class WattsEmergencyHeatSwitch(
                 d.data.mode.val = restore
 
         self.coordinator.optimistic_update(self._device_id, _update)
+        await client.refresh_device(self._device_id)
+        await self.coordinator.async_request_refresh()
+
+
+class WattsScheduleSwitch(CoordinatorEntity[WattsDataUpdateCoordinator], SwitchEntity):
+    """Per-device switch for the thermostat's onboard schedule (SchedEnable)."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "schedule"
+    _attr_icon = "mdi:calendar-clock"
+
+    def __init__(self, coordinator: WattsDataUpdateCoordinator, device_id: str) -> None:
+        super().__init__(coordinator)
+        self._device_id = device_id
+        self._attr_unique_id = f"{device_id}_schedule"
+        device = coordinator.data[device_id]
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, device_id)},
+            name=device.name,
+            model=device_model_name(device),
+            manufacturer="Watts Home",
+        )
+
+    @property
+    def available(self) -> bool:
+        if not self.coordinator.last_update_success:
+            return False
+        device = self.coordinator.data.get(self._device_id)
+        return (
+            device is not None
+            and device.is_connected
+            and device_schedule_control(device) is not None
+        )
+
+    @property
+    def is_on(self) -> bool | None:
+        device = self.coordinator.data.get(self._device_id)
+        return device_schedule_active(device) if device else None
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._async_set(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._async_set(False)
+
+    async def _async_set(self, enabled: bool) -> None:
+        client = await self.coordinator.async_get_client()
+        await client.set_schedule_enabled(self._device_id, enabled)
+
+        def _update(d: WattsDevice) -> None:
+            if (sched := device_schedule_control(d)) is not None:
+                sched.val = "On" if enabled else "Off"
+
+        self.coordinator.optimistic_update(self._device_id, _update)
+        # The schedule decides the setpoints, so re-read them from the device.
         await client.refresh_device(self._device_id)
         await self.coordinator.async_request_refresh()
