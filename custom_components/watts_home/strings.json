@@ -1,6 +1,9 @@
 {
   "entity": {
     "number": {
+      "humidifier_setpoint": {
+        "name": "Humidifier Setpoint"
+      },
       "dehumidifier_setpoint": {
         "name": "Dehumidifier Setpoint"
       }
