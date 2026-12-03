@@ -75,7 +75,9 @@ class WattsFan(BaseModel):
 
 
 class WattsSchedEnable(BaseModel):
+    active: int = Field(0, alias="Active")
     val: str = Field(alias="Val")
+    enum: list[str] = Field(default_factory=list, alias="Enum")
 
 
 class WattsHumControl(BaseModel):

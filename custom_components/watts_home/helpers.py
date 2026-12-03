@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.const import UnitOfTemperature
 
 from .const import MODEL_NAMES
-from .models import WattsDevice, WattsHumControl
+from .models import WattsDevice, WattsHumControl, WattsSchedEnable
 
 
 def device_temperature_unit(device: WattsDevice) -> str:
@@ -41,3 +41,17 @@ def device_dehumidifier(device: WattsDevice) -> WattsHumControl | None:
     """The dehumidifier control, or None unless the thermostat has one enabled."""
     dehum = device.data.dehum if device.data else None
     return dehum if dehum is not None and dehum.active == 1 else None
+
+
+def device_schedule_active(device: WattsDevice) -> bool:
+    if device.data is None or device.data.sched_enable is None:
+        return False
+    return device.data.sched_enable.val.lower() in ("on", "enabled")
+
+
+def device_schedule_control(device: WattsDevice) -> WattsSchedEnable | None:
+    """The onboard schedule on/off setting, if HA can switch it."""
+    sched = device.data.sched_enable if device.data else None
+    if sched is None or sched.active != 1 or not {"On", "Off"} <= set(sched.enum):
+        return None
+    return sched

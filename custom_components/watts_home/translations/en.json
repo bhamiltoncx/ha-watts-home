@@ -56,6 +56,9 @@
       },
       "emergency_heat": {
         "name": "Emergency Heat"
+      },
+      "schedule": {
+        "name": "Schedule"
       }
     }
   },

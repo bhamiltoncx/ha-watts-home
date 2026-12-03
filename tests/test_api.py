@@ -411,3 +411,35 @@ async def test_away_state_round_trip(client, location_and_devices) -> None:
         assert restored.location.away_state == original_away, (
             f"Away state not restored: expected {original_away}, got {restored.location.away_state}"
         )
+
+
+# ---------------------------------------------------------------------------
+# Schedule on/off write — toggle, verify, restore
+# ---------------------------------------------------------------------------
+
+
+async def test_schedule_enabled_round_trip(client, location_and_devices) -> None:
+    """Toggle SchedEnable, verify it changed, then restore."""
+    loc_id, devices = location_and_devices
+    device = next(
+        (d for d in devices if d.data and d.data.sched_enable is not None), None
+    )
+    if device is None:
+        pytest.skip("No device with a schedule setting")
+
+    original_on = device.data.sched_enable.val == "On"
+
+    try:
+        await client.set_schedule_enabled(device.device_id, not original_on)
+        updated = await _refetch_device(client, loc_id, device.device_id)
+        expected = "Off" if original_on else "On"
+        assert updated.data.sched_enable.val == expected, (
+            f"Schedule not updated: expected {expected}, "
+            f"got {updated.data.sched_enable.val}"
+        )
+    finally:
+        await client.set_schedule_enabled(device.device_id, original_on)
+        restored = await _refetch_device(client, loc_id, device.device_id)
+        assert (restored.data.sched_enable.val == "On") == original_on, (
+            f"Schedule not restored: got {restored.data.sched_enable.val}"
+        )

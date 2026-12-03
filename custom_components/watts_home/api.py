@@ -114,6 +114,12 @@ class WattsApiClient:
     async def set_dehumidity_setpoint(self, device_id: str, dehum: float) -> None:
         await self._patch(f"/Device/{device_id}", {"Settings": {"Dehum": dehum}})
 
+    async def set_schedule_enabled(self, device_id: str, enabled: bool) -> None:
+        await self._patch(
+            f"/Device/{device_id}",
+            {"Settings": {"SchedEnable": "On" if enabled else "Off"}},
+        )
+
     async def set_temperature(
         self,
         device_id: str,
