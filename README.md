@@ -49,6 +49,7 @@ One `climate` entity per thermostat with heat, cool, auto, fan-only, and off mod
 | Entity | Condition | Description |
 |---|---|---|
 | Floor Min | Floor probe + schedule data | Occupied radiant floor minimum temperature. Set to 0 to disable floor heating. Range 0–FloorMax. |
+| Humidifier Setpoint | Humidifier enabled (`Hum.Active`) | Target humidifier setpoint (model 563); the same value as the climate entity's target humidity |
 | Dehumidifier Setpoint | Dehumidifier enabled (`Dehum.Active`) | Target dehumidifier setpoint (model 563) |
 
 ### Switches
