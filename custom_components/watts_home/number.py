@@ -11,7 +11,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .helpers import device_model_name
+from .helpers import device_dehumidifier, device_model_name
 from .coordinator import WattsDataUpdateCoordinator
 from .models import WattsDevice
 
@@ -28,7 +28,7 @@ async def async_setup_entry(
     def _async_add_new() -> None:
         new: list[NumberEntity] = []
         for device_id, device in coordinator.data.items():
-            if device.data and device.data.dehum is not None:
+            if device_dehumidifier(device) is not None:
                 uid = f"{device_id}_dehum_setpoint"
                 if uid not in known_entity_ids:
                     known_entity_ids.add(uid)
@@ -70,7 +70,8 @@ class WattsDehumSetpointNumber(
         self._attr_unique_id = f"{device_id}_dehum_setpoint"
         device = coordinator.data[device_id]
         self._attr_device_info = _device_info(device)
-        dehum = device.data.dehum  # type: ignore[union-attr]
+        dehum = device_dehumidifier(device)
+        assert dehum is not None
         self._attr_native_min_value = dehum.min
         self._attr_native_max_value = dehum.max
         self._attr_native_step = dehum.steps
@@ -84,14 +85,14 @@ class WattsDehumSetpointNumber(
             return False
         try:
             d = self._device()
-            return d.is_connected and d.data is not None and d.data.dehum is not None
+            return d.is_connected and device_dehumidifier(d) is not None
         except KeyError:
             return False
 
     @property
     def native_value(self) -> float | None:
-        d = self._device()
-        return d.data.dehum.val if d.data and d.data.dehum else None
+        dehum = device_dehumidifier(self._device())
+        return dehum.val if dehum else None
 
     async def async_set_native_value(self, value: float) -> None:
         client = await self.coordinator.async_get_client()

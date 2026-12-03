@@ -21,7 +21,7 @@ If you have a Tekmar device that isn't supported, open an issue and attach the i
 
 ### Climate
 
-One `climate` entity per thermostat with heat, cool, auto, fan-only, and off modes (model-dependent). Supports single setpoint (heat or cool mode) and dual setpoint (auto / heat_cool mode). Fan mode control where available. On devices with humidifier/dehumidifier hardware (e.g. 563), also exposes target humidity.
+One `climate` entity per thermostat with heat, cool, auto, fan-only, and off modes (model-dependent). Supports single setpoint (heat or cool mode) and dual setpoint (auto / heat_cool mode). Fan mode control where available. On devices with a humidifier enabled (e.g. 563, `Hum.Active`), also exposes target humidity.
 
 ### Sensors
 
@@ -49,7 +49,7 @@ One `climate` entity per thermostat with heat, cool, auto, fan-only, and off mod
 | Entity | Condition | Description |
 |---|---|---|
 | Floor Min | Floor probe + schedule data | Occupied radiant floor minimum temperature. Set to 0 to disable floor heating. Range 0–FloorMax. |
-| Dehumidifier Setpoint | `Dehum` data present | Target dehumidifier setpoint (model 563) |
+| Dehumidifier Setpoint | Dehumidifier enabled (`Dehum.Active`) | Target dehumidifier setpoint (model 563) |
 
 ### Switches
 
