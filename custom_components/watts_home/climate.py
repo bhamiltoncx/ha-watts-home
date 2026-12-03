@@ -525,6 +525,19 @@ class WattsClimateEntity(CoordinatorEntity[WattsDataUpdateCoordinator], ClimateE
         await client.refresh_device(self._device_id)
         await self.coordinator.async_request_refresh()
 
+    async def async_set_humidity(self, humidity: int) -> None:
+        target = float(humidity)
+        client = await self.coordinator.async_get_client()
+        await client.set_humidity_setpoint(self._device_id, target)
+
+        def _update(d: WattsDevice) -> None:
+            if d.data and d.data.hum:
+                d.data.hum.val = target
+
+        self.coordinator.optimistic_update(self._device_id, _update)
+        await client.refresh_device(self._device_id)
+        await self.coordinator.async_request_refresh()
+
 
 # ---------------------------------------------------------------------------
 # Floor heating climate entity
@@ -661,9 +674,4 @@ class WattsFloorClimateEntity(
 
         self.coordinator.optimistic_update(self._device_id, _update)
         await client.refresh_device(self._device_id)
-        await self.coordinator.async_request_refresh()
-
-    async def async_set_humidity(self, humidity: int) -> None:
-        client = await self.coordinator.async_get_client()
-        await client.set_humidity_setpoint(self._device_id, float(humidity))
         await self.coordinator.async_request_refresh()
